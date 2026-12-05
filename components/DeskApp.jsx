@@ -133,11 +133,11 @@ export default function DeskApp() {
 
   const toggleNight = (n) => setNights((v) => (v.includes(n) ? v.filter((x) => x !== n) : v.concat(n)));
   const seg = (val, setter, q) => (
-    <div className="qrow">
-      <div className="qlabel">{q}</div>
-      <div className="seg">
-        <button type="button" className={val === true ? "on yes" : ""} onClick={() => setter(true)}>Yes</button>
-        <button type="button" className={val === false ? "on no" : ""} onClick={() => setter(false)}>No</button>
+    <div className="dzqrow">
+      <div className="dzqlabel">{q}</div>
+      <div className="dzseg">
+        <button type="button" className={val === true ? "dzon dzyes" : ""} onClick={() => setter(true)}>Yes</button>
+        <button type="button" className={val === false ? "dzon dzno" : ""} onClick={() => setter(false)}>No</button>
       </div>
     </div>
   );
@@ -165,50 +165,50 @@ export default function DeskApp() {
       <style>{`
         .dsk{min-height:100vh;background:#100707;color:#FFF2D8;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 14px 40px;max-width:560px;margin:0 auto}
         .dsk *{box-sizing:border-box}
-        .dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-        .dbrand{display:flex;align-items:center;gap:10px}
-        .dbrand b{font-size:15px;letter-spacing:.4px;display:block;line-height:1.15}
-        .dbrand span{font-size:11px;color:#B8A49A;display:block}
-        .dlogo{width:40px;height:40px;border-radius:10px;background:#6E1117;display:flex;align-items:center;justify-content:center;font-weight:800;color:#FFB72E;font-size:15px}
-        .dchip{display:flex;align-items:center;gap:8px;background:rgba(255,242,216,.05);border:1px solid rgba(255,242,216,.12);border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}
-        .dchip b{color:#FFB72E}
-        .dot{width:8px;height:8px;border-radius:50%;background:#35d07f}
-        .dot.off{background:#FF6A16}
-        .card{background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:16px;padding:16px}
+        .dztop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+        .dzbrand{display:flex;align-items:center;gap:10px}
+        .dzbrand b{font-size:15px;letter-spacing:.4px;display:block;line-height:1.15}
+        .dzbrand span{font-size:11px;color:#B8A49A;display:block}
+        .dzlogo{width:40px;height:40px;border-radius:10px;background:#6E1117;display:flex;align-items:center;justify-content:center;font-weight:800;color:#FFB72E;font-size:15px}
+        .dzcount{display:flex;align-items:center;gap:8px;background:rgba(255,242,216,.05);border:1px solid rgba(255,242,216,.12);border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}
+        .dzcount b{color:#FFB72E}
+        .dzdot{width:8px;height:8px;border-radius:50%;background:#35d07f}
+        .dzdot.dzoff{background:#FF6A16}
+        .dzcard{background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:16px;padding:16px}
         .fl{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#B8A49A;margin:14px 0 6px}
         .fl:first-of-type{margin-top:0}
-        .inp{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,242,216,.16);border-radius:12px;padding:15px 14px;font-size:18px;color:#FFF2D8;outline:none}
-        .inp:focus{border-color:#FF6A16}
-        .chips{display:flex;gap:8px;flex-wrap:wrap}
-        .chip{border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:999px;padding:10px 16px;font-size:14px}
-        .chip.on{background:#6E1117;border-color:#FFB72E;color:#FFB72E}
-        .qrow{margin-top:14px}
-        .qlabel{font-size:14px;margin-bottom:7px}
-        .seg{display:flex;gap:8px}
-        .seg button{flex:1;border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:12px;padding:13px 0;font-size:16px}
-        .seg button.on.yes{background:#143d24;border-color:#35d07f;color:#8ef0b8}
-        .seg button.on.no{background:#3d1414;border-color:#FF6A16;color:#ffb08a}
-        .save{margin-top:20px;width:100%;background:linear-gradient(180deg,#FF6A16,#c4470f);border:none;border-radius:14px;color:#fff;font-size:19px;font-weight:700;padding:17px 0;letter-spacing:.3px}
-        .save:active{transform:scale(.985)}
-        .warn{margin-top:12px;background:#3d1414;border:1px solid #FF6A16;border-radius:12px;padding:12px;font-size:14px;color:#ffd9c2}
-        .warn button{margin-top:8px;background:#FF6A16;color:#100707;border:none;border-radius:9px;padding:9px 14px;font-weight:700}
-        .msg{margin-top:10px;font-size:13px;color:#FF6A16;min-height:18px}
-        .overlay{position:fixed;inset:0;background:rgba(16,7,7,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
-        .okcard{text-align:center;max-width:340px;width:100%}
-        .okcard .big{width:72px;height:72px;border-radius:50%;background:#143d24;border:2px solid #35d07f;color:#8ef0b8;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
-        .okcard h2{font-size:24px;margin:0 0 6px;color:#FFB72E}
-        .okcard p{color:#B8A49A;font-size:14px;margin:0 0 14px}
-        .okbtns{display:flex;gap:10px;justify-content:center}
-        .okbtns button{background:rgba(255,242,216,.08);border:1px solid rgba(255,242,216,.2);color:#FFF2D8;border-radius:11px;padding:11px 16px;font-size:14px}
-        .dfoot{margin-top:26px;text-align:center;color:#B8A49A;font-size:12px;line-height:1.7}
-        .dfoot button{background:none;border:none;color:#B8A49A;text-decoration:underline;font-size:12px;cursor:pointer}
-        .admin{margin-top:14px;background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:14px;padding:14px;text-align:left}
-        .admin h3{margin:0 0 10px;font-size:14px;color:#FFB72E}
-        .admin .row{display:flex;gap:8px;margin-top:10px}
-        .admin .inp{font-size:15px;padding:11px 12px}
-        .admin button.b{background:#6E1117;border:1px solid #FFB72E;color:#FFB72E;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
-        .admin p{font-size:13px;color:#B8A49A;margin:8px 0 0}
-        .badge{background:#FF6A16;color:#100707;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;margin-left:6px}
+        .dzinp{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,242,216,.16);border-radius:12px;padding:15px 14px;font-size:18px;color:#FFF2D8;outline:none}
+        .dzinp:focus{border-color:#FF6A16}
+        .dzchips{display:flex;gap:8px;flex-wrap:wrap}
+        .dzchip{border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:999px;padding:10px 16px;font-size:14px}
+        .dzchip.dzon{background:#6E1117;border-color:#FFB72E;color:#FFB72E}
+        .dzqrow{margin-top:14px}
+        .dzqlabel{font-size:14px;margin-bottom:7px}
+        .dzseg{display:flex;gap:8px}
+        .dzseg button{flex:1;border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:12px;padding:13px 0;font-size:16px}
+        .dzseg button.dzon.dzyes{background:#143d24;border-color:#35d07f;color:#8ef0b8}
+        .dzseg button.dzon.dzno{background:#3d1414;border-color:#FF6A16;color:#ffb08a}
+        .dzsave{margin-top:20px;width:100%;background:linear-gradient(180deg,#FF6A16,#c4470f);border:none;border-radius:14px;color:#fff;font-size:19px;font-weight:700;padding:17px 0;letter-spacing:.3px}
+        .dzsave:active{transform:scale(.985)}
+        .dzwarn{margin-top:12px;background:#3d1414;border:1px solid #FF6A16;border-radius:12px;padding:12px;font-size:14px;color:#ffd9c2}
+        .dzwarn button{margin-top:8px;background:#FF6A16;color:#100707;border:none;border-radius:9px;padding:9px 14px;font-weight:700}
+        .dzmsg{margin-top:10px;font-size:13px;color:#FF6A16;min-height:18px}
+        .dzoverlay{position:fixed;inset:0;background:rgba(16,7,7,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+        .dzokcard{text-align:center;max-width:340px;width:100%}
+        .dzokcard .dzbig{width:72px;height:72px;border-radius:50%;background:#143d24;border:2px solid #35d07f;color:#8ef0b8;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+        .dzokcard h2{font-size:24px;margin:0 0 6px;color:#FFB72E}
+        .dzokcard p{color:#B8A49A;font-size:14px;margin:0 0 14px}
+        .dzokbtns{display:flex;gap:10px;justify-content:center}
+        .dzokbtns button{background:rgba(255,242,216,.08);border:1px solid rgba(255,242,216,.2);color:#FFF2D8;border-radius:11px;padding:11px 16px;font-size:14px}
+        .dzfoot{margin-top:26px;text-align:center;color:#B8A49A;font-size:12px;line-height:1.7}
+        .dzfoot button{background:none;border:none;color:#B8A49A;text-decoration:underline;font-size:12px;cursor:pointer}
+        .dzadmin{margin-top:14px;background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:14px;padding:14px;text-align:left}
+        .dzadmin h3{margin:0 0 10px;font-size:14px;color:#FFB72E}
+        .dzadmin .dzarow{display:flex;gap:8px;margin-top:10px}
+        .admin .dzinp{font-size:15px;padding:11px 12px}
+        .dzadmin button.dzb{background:#6E1117;border:1px solid #FFB72E;color:#FFB72E;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
+        .dzadmin p{font-size:13px;color:#B8A49A;margin:8px 0 0}
+        .dzbadge{background:#FF6A16;color:#100707;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;margin-left:6px}
         .slip{display:none}
         @media print{
           body *{visibility:hidden}
@@ -217,41 +217,41 @@ export default function DeskApp() {
         }
       `}</style>
 
-      <div className="dtop">
-        <div className="dbrand">
-          <div className="dlogo">FF</div>
+      <div className="dztop">
+        <div className="dzbrand">
+          <div className="dzlogo">FF</div>
           <div><b>Faith &amp; Fire &rsquo;26</b><span>Registration Desk</span></div>
         </div>
-        <div className="dchip"><span className={online ? "dot" : "dot off"} /> <b>{count == null ? "…" : count}</b> saved{pending > 0 && <span className="badge">{pending} offline</span>}</div>
+        <div className="dzcount"><span className={online ? "dzdot" : "dzdot dzoff"} /> <b>{count == null ? "…" : count}</b> saved{pending > 0 && <span className="dzbadge">{pending} offline</span>}</div>
       </div>
 
       {saved ? (
-        <div className="overlay">
-          <div className="okcard">
-            <div className="big">✓</div>
+        <div className="dzoverlay">
+          <div className="dzokcard">
+            <div className="dzbig">✓</div>
             <h2>{saved.n}</h2>
             <p>{saved.p} · You are registered for the Faith &amp; Fire Crusade</p>
-            <div className="okbtns">
+            <div className="dzokbtns">
               <button onClick={() => window.print()}>Print slip</button>
             </div>
             {saved.tg && <p style={{ marginTop: 12 }}>Not on Telegram yet? Join: <a href={TG} style={{ color: "#FFB72E" }}>t.me/thewatchmenprayernetworkintl</a></p>}
           </div>
         </div>
       ) : (
-        <div className="card">
+        <div className="dzcard">
           <label className="fl" htmlFor="dname">Full name</label>
-          <input id="dname" className="inp" ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="words" autoComplete="off" placeholder="Full name" />
+          <input id="dname" className="dzinp" ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="words" autoComplete="off" placeholder="Full name" />
 
           <label className="fl" htmlFor="dphone">Phone number</label>
-          <input id="dphone" className="inp" ref={phoneRef} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="off" placeholder="0803 000 0000" />
+          <input id="dphone" className="dzinp" ref={phoneRef} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="off" placeholder="0803 000 0000" />
 
           <label className="fl" htmlFor="demail">Email <span style={{ textTransform: "none" }}>(optional)</span></label>
-          <input id="demail" className="inp" value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="name@email.com" />
+          <input id="demail" className="dzinp" value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="name@email.com" />
 
-          <div className="qrow">
-            <div className="qlabel" style={{ color: "#B8A49A", fontSize: 12, textTransform: "uppercase", letterSpacing: ".6px" }}>Nights attending</div>
-            <div className="chips">
-              {NIGHTS.map((n) => <button key={n} type="button" className={"chip" + (nights.includes(n) ? " on" : "")} onClick={() => toggleNight(n)}>{n}</button>)}
+          <div className="dzqrow">
+            <div className="dzqlabel" style={{ color: "#B8A49A", fontSize: 12, textTransform: "uppercase", letterSpacing: ".6px" }}>Nights attending</div>
+            <div className="dzchips">
+              {NIGHTS.map((n) => <button key={n} type="button" className={"dzchip" + (nights.includes(n) ? " dzon" : "")} onClick={() => toggleNight(n)}>{n}</button>)}
             </div>
           </div>
 
@@ -260,35 +260,35 @@ export default function DeskApp() {
           {seg(inTg, setInTg, "Are you in our Telegram channel?")}
 
           {warn && (
-            <div className="warn">
+            <div className="dzwarn">
               This phone number is already registered. Saving again will add a second entry.
               <div><button type="button" onClick={() => { setWarn(false); submit(); }}>Save anyway</button></div>
             </div>
           )}
 
-          <button type="button" className="save" onClick={submit}>Save &amp; Next person</button>
-          <div className="msg">{msg}{!online && " · offline: entries are saved on this phone and sync automatically"}</div>
+          <button type="button" className="dzsave" onClick={submit}>Save &amp; Next person</button>
+          <div className="dzmsg">{msg}{!online && " · offline: entries are saved on this phone and sync automatically"}</div>
         </div>
       )}
 
-      <div className="dfoot">
+      <div className="dzfoot">
         Faith &amp; Fire Crusade &rsquo;26 · Dec 6–8 · 4:30 PM daily · Crusade Ground, Abraka<br />
         <button onClick={() => setAdmin(!admin)}>{admin ? "hide desk tools" : "desk tools"}</button>
       </div>
 
       {admin && (
-        <div className="admin">
+        <div className="dzadmin">
           <h3>Desk tools</h3>
           {!unlocked ? (
-            <div className="row">
-              <input className="inp" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Passphrase" />
-              <button className="b" onClick={() => { if (pass) setUnlocked(true); }}>Unlock</button>
+            <div className="dzarow">
+              <input className="dzinp" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Passphrase" />
+              <button className="dzb" onClick={() => { if (pass) setUnlocked(true); }}>Unlock</button>
             </div>
           ) : (
             <>
-              <div className="row">
-                <button className="b" onClick={exportCsv}>Export CSV</button>
-                <button className="b" onClick={() => { sync(); setAdminMsg("Syncing…"); }}>Sync offline entries</button>
+              <div className="dzarow">
+                <button className="dzb" onClick={exportCsv}>Export CSV</button>
+                <button className="dzb" onClick={() => { sync(); setAdminMsg("Syncing…"); }}>Sync offline entries</button>
               </div>
               <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
               <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
