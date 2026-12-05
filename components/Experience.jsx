@@ -4,6 +4,7 @@ import { SITE } from "../lib/config";
 import Invite from "./Invite";
 import Prayer from "./Prayer";
 import Testimony from "./Testimony";
+import TestimonyWall from "./TestimonyWall";
 
 
 const GAL = [
@@ -286,6 +287,7 @@ export default function Experience() {
           <h2>Share your <em>testimony</em></h2>
           <p className="slead">What He did for you is someone else&rsquo;s strength on the ground. Send it to the Watchmen and let them carry it.</p>
         </div>
+          <TestimonyWall />
         <div style={{ maxWidth: 640, margin: "0 auto" }}>
           <Testimony />
         </div>

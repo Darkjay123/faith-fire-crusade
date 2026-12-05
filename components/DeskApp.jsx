@@ -7,6 +7,7 @@ const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZi
 const TG = "https://t.me/thewatchmenprayernetworkintl";
 const QKEY = "ffc_desk_queue";
 const LKEY = "ffc_desk_label";
+const TKEY = "ffc_testi_queue";
 const NIGHTS = ["Sun 6", "Mon 7", "Tue 8"];
 
 async function sbRpc(fn, body) {
@@ -30,6 +31,16 @@ async function sbInsert(row) {
 
 function loadQueue() { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { return []; } }
 function saveQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} }
+function loadTestiQueue() { try { return JSON.parse(localStorage.getItem(TKEY) || "[]"); } catch (e) { return []; } }
+function saveTestiQueue(q) { try { localStorage.setItem(TKEY, JSON.stringify(q)); } catch (e) {} }
+async function sbInsertTesti(row) {
+  const r = await fetch(SB + "/rest/v1/faith_fire_testimonies", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY, Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+  });
+  if (!r.ok) throw new Error("tinsert-" + r.status);
+}
 const digits = (s) => String(s || "").replace(/[^0-9]/g, "");
 
 export default function DeskApp() {
@@ -51,6 +62,16 @@ export default function DeskApp() {
   const [unlocked, setUnlocked] = useState(false);
   const [pass, setPass] = useState("");
   const [adminMsg, setAdminMsg] = useState("");
+  const [mode, setMode] = useState("reg");
+  const [tName, setTName] = useState("");
+  const [tWhat, setTWhat] = useState("");
+  const [tStory, setTStory] = useState("");
+  const [tContact, setTContact] = useState("");
+  const [tConsent, setTConsent] = useState(false);
+  const [tMsg, setTMsg] = useState("");
+  const [tSaved, setTSaved] = useState(false);
+  const [tPending, setTPending] = useState(0);
+  const [testiRows, setTestiRows] = useState(null);
   const nameRef = useRef(null);
   const phoneRef = useRef(null);
 
@@ -75,7 +96,6 @@ export default function DeskApp() {
 
   const sync = useCallback(async () => {
     const q = loadQueue();
-    if (!q.length) return;
     const rest = [];
     for (const row of q) {
       try { await sbInsert(row); } catch (e) { rest.push(row); }
@@ -83,6 +103,13 @@ export default function DeskApp() {
     saveQueue(rest);
     setPending(rest.length);
     if (rest.length < q.length) refreshCount();
+    const tq = loadTestiQueue();
+    const trest = [];
+    for (const row of tq) {
+      try { await sbInsertTesti(row); } catch (e) { trest.push(row); }
+    }
+    saveTestiQueue(trest);
+    setTPending(trest.length);
   }, [refreshCount]);
 
   const submit = useCallback(async () => {
@@ -119,6 +146,41 @@ export default function DeskApp() {
     };
     go();
   }, [name, phone, email, nights, firstTime, member, inTg, desk, warn, refreshCount]);
+
+  const submitTesti = useCallback(async () => {
+    if (!tStory.trim()) { setTMsg("Write the story first, even one line."); return; }
+    if (!tConsent) { setTMsg("Tick the consent box so the team may share it."); return; }
+    setTMsg("");
+    const row = {
+      name: tName.trim() || null,
+      what: tWhat.trim() || null,
+      story: tStory.trim(),
+      contact: tContact.trim() || null,
+      consent: true,
+      source: "desk",
+    };
+    let ok = false;
+    if (navigator.onLine) {
+      try { await sbInsertTesti(row); ok = true; } catch (e) { ok = false; }
+    }
+    if (!ok) { const q = loadTestiQueue(); q.push(row); saveTestiQueue(q); setTPending(q.length); }
+    setTSaved(true);
+    setTName(""); setTWhat(""); setTStory(""); setTContact(""); setTConsent(false);
+    setTimeout(() => setTSaved(false), 2600);
+  }, [tName, tWhat, tStory, tContact, tConsent]);
+
+  const loadTestiAdmin = useCallback(async () => {
+    try { setTestiRows(await sbRpc("ffc_testimony_admin", { p_pass: pass })); }
+    catch (e) { setAdminMsg("Wrong passphrase or network error"); }
+  }, [pass]);
+
+  const setTesti = async (id, status) => {
+    try {
+      await sbRpc("ffc_testimony_set", { p_pass: pass, p_id: id, p_status: status });
+      setAdminMsg(status === "published" ? "Published. It is on the wall." : "Hidden from the wall.");
+      loadTestiAdmin();
+    } catch (e) { setAdminMsg("Could not update."); }
+  };
 
   useEffect(() => {
     const onKey = (e) => {
@@ -179,6 +241,7 @@ export default function DeskApp() {
         .fl:first-of-type{margin-top:0}
         .dzinp{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,242,216,.16);border-radius:12px;padding:15px 14px;font-size:18px;color:#FFF2D8;outline:none}
         .dzinp:focus{border-color:#FF6A16}
+        .dzta{min-height:110px;resize:vertical}
         .dzchips{display:flex;gap:8px;flex-wrap:wrap}
         .dzchip{border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:999px;padding:10px 16px;font-size:14px}
         .dzchip.dzon{background:#6E1117;border-color:#FFB72E;color:#FFB72E}
@@ -237,6 +300,24 @@ export default function DeskApp() {
             {saved.tg && <p style={{ marginTop: 12 }}>Not on Telegram yet? Join: <a href={TG} style={{ color: "#FFB72E" }}>t.me/thewatchmenprayernetworkintl</a></p>}
           </div>
         </div>
+      ) : mode === "testi" ? (
+        <div className="dzcard">
+          <label className="fl" htmlFor="dtname">First name (optional)</label>
+          <input id="dtname" className="dzinp" value={tName} onChange={(e) => setTName(e.target.value)} autoCapitalize="words" placeholder="First name" />
+          <label className="fl" htmlFor="dtwhat">What the Lord did, in one line</label>
+          <input id="dtwhat" className="dzinp" value={tWhat} onChange={(e) => setTWhat(e.target.value)} placeholder="e.g. He opened a door I gave up on" />
+          <label className="fl" htmlFor="dtstory">Their story</label>
+          <textarea id="dtstory" className="dzinp dzta" value={tStory} onChange={(e) => setTStory(e.target.value)} placeholder="Tell it the way it happened" />
+          <label className="fl" htmlFor="dtcontact">Reach them on (optional)</label>
+          <input id="dtcontact" className="dzinp" value={tContact} onChange={(e) => setTContact(e.target.value)} type="tel" inputMode="tel" placeholder="Phone or WhatsApp" />
+          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, marginTop: 14 }}>
+            <input type="checkbox" checked={tConsent} onChange={(e) => setTConsent(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
+            <span>They agree this testimony may be shared with the Watchmen team and published to encourage others.</span>
+          </label>
+          {tSaved ? <div className="dzwarn" style={{ background: "#143d24", borderColor: "#35d07f", color: "#8ef0b8" }}>Testimony saved. Thank God!</div> : null}
+          <button type="button" className="dzsave" onClick={submitTesti}>Save testimony</button>
+          <div className="dzmsg">{tMsg}</div>
+        </div>
       ) : (
         <div className="dzcard">
           <label className="fl" htmlFor="dname">Full name</label>
@@ -274,6 +355,7 @@ export default function DeskApp() {
       <div className="dzfoot">
         Faith &amp; Fire Crusade &rsquo;26 · Dec 6–8 · 4:30 PM daily · Crusade Ground, Abraka<br />
         <button onClick={() => setAdmin(!admin)}>{admin ? "hide desk tools" : "desk tools"}</button>
+        {" · "}<button onClick={() => setMode(mode === "reg" ? "testi" : "reg")}>{mode === "reg" ? "capture a testimony" : "back to registration"}</button>
       </div>
 
       {admin && (
@@ -282,7 +364,7 @@ export default function DeskApp() {
           {!unlocked ? (
             <div className="dzarow">
               <input className="dzinp" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Passphrase" />
-              <button className="dzb" onClick={() => { if (pass) setUnlocked(true); }}>Unlock</button>
+              <button className="dzb" onClick={() => { if (pass) { setUnlocked(true); loadTestiAdmin(); } }}>Unlock</button>
             </div>
           ) : (
             <>
@@ -292,6 +374,15 @@ export default function DeskApp() {
               </div>
               <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
               <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
+              <h3 style={{ marginTop: 16 }}>Testimonies</h3>
+              {testiRows == null ? <p>Loading…</p> : testiRows.length === 0 ? <p>No testimonies yet.</p> : testiRows.slice(0, 15).map((r) => (
+                <div key={r.id} style={{ borderTop: "1px solid rgba(255,242,216,.12)", paddingTop: 8, marginTop: 8 }}>
+                  <p style={{ margin: 0 }}><b style={{ color: "#FFB72E" }}>{r.what || r.name || "Testimony"}</b></p>
+                  <p style={{ margin: "4px 0" }}>{String(r.story || "").slice(0, 110)}{(r.story || "").length > 110 ? "…" : ""}</p>
+                  <p style={{ margin: "0 0 8px" }}>{r.name || "Anonymous"} · {r.source} · {r.status === "published" ? "on the wall" : "not published"}{r.source === "desk" && tPending > 0 ? "" : ""}</p>
+                  <button className="dzb" onClick={() => setTesti(r.id, r.status === "published" ? "new" : "published")}>{r.status === "published" ? "Hide" : "Publish"}</button>
+                </div>
+              ))}
             </>
           )}
           {adminMsg && <p style={{ color: "#FFB72E" }}>{adminMsg}</p>}
