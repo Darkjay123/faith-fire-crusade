@@ -62,14 +62,9 @@ export default function DeskApp() {
   const [unlocked, setUnlocked] = useState(false);
   const [pass, setPass] = useState("");
   const [adminMsg, setAdminMsg] = useState("");
-  const [mode, setMode] = useState("reg");
-  const [tName, setTName] = useState("");
+  const [hasT, setHasT] = useState(null);
   const [tWhat, setTWhat] = useState("");
   const [tStory, setTStory] = useState("");
-  const [tContact, setTContact] = useState("");
-  const [tConsent, setTConsent] = useState(false);
-  const [tMsg, setTMsg] = useState("");
-  const [tSaved, setTSaved] = useState(false);
   const [tPending, setTPending] = useState(0);
   const [testiRows, setTestiRows] = useState(null);
   const nameRef = useRef(null);
@@ -115,6 +110,7 @@ export default function DeskApp() {
   const submit = useCallback(async () => {
     if (!name.trim()) { nameRef.current && nameRef.current.focus(); setMsg("Name is required"); return; }
     if (digits(phone).length < 7) { phoneRef.current && phoneRef.current.focus(); setMsg("Phone is required"); return; }
+    if (hasT === true && !tStory.trim()) { setMsg("They said they have a testimony. Write it, or tap No."); return; }
     setMsg("");
     const row = {
       source: "desk",
@@ -139,48 +135,34 @@ export default function DeskApp() {
         try { await sbInsert(row); ok = true; } catch (e) { ok = false; }
       }
       if (!ok) { const q = loadQueue(); q.push(row); saveQueue(q); setPending(q.length); }
+      if (hasT === true) {
+        const trow = {
+          name: (name.trim().split(/\s+/)[0]) || null,
+          what: tWhat.trim() || null,
+          story: tStory.trim(),
+          contact: phone.trim() || null,
+          consent: true,
+          source: "desk",
+        };
+        let tok = false;
+        if (navigator.onLine) { try { await sbInsertTesti(trow); tok = true; } catch (e) { tok = false; } }
+        if (!tok) { const tq = loadTestiQueue(); tq.push(trow); saveTestiQueue(tq); setTPending(tq.length); }
+      }
       setSaved({ n: name.trim(), p: phone.trim(), tg: inTg === false });
       refreshCount();
       setName(""); setPhone(""); setEmail(""); setNights([]); setFirstTime(null); setMember(null); setInTg(null); setWarn(false);
+      setHasT(null); setTWhat(""); setTStory("");
       setTimeout(() => { setSaved(null); nameRef.current && nameRef.current.focus(); }, 2600);
     };
     go();
-  }, [name, phone, email, nights, firstTime, member, inTg, desk, warn, refreshCount]);
-
-  const submitTesti = useCallback(async () => {
-    if (!tStory.trim()) { setTMsg("Write the story first, even one line."); return; }
-    if (!tConsent) { setTMsg("Tick the consent box so the team may share it."); return; }
-    setTMsg("");
-    const row = {
-      name: tName.trim() || null,
-      what: tWhat.trim() || null,
-      story: tStory.trim(),
-      contact: tContact.trim() || null,
-      consent: true,
-      source: "desk",
-    };
-    let ok = false;
-    if (navigator.onLine) {
-      try { await sbInsertTesti(row); ok = true; } catch (e) { ok = false; }
-    }
-    if (!ok) { const q = loadTestiQueue(); q.push(row); saveTestiQueue(q); setTPending(q.length); }
-    setTSaved(true);
-    setTName(""); setTWhat(""); setTStory(""); setTContact(""); setTConsent(false);
-    setTimeout(() => setTSaved(false), 2600);
-  }, [tName, tWhat, tStory, tContact, tConsent]);
+  }, [name, phone, email, nights, firstTime, member, inTg, desk, warn, hasT, tWhat, tStory, refreshCount]);
 
   const loadTestiAdmin = useCallback(async () => {
     try { setTestiRows(await sbRpc("ffc_testimony_admin", { p_pass: pass })); }
     catch (e) { setAdminMsg("Wrong passphrase or network error"); }
   }, [pass]);
 
-  const setTesti = async (id, status) => {
-    try {
-      await sbRpc("ffc_testimony_set", { p_pass: pass, p_id: id, p_status: status });
-      setAdminMsg(status === "published" ? "Published. It is on the wall." : "Hidden from the wall.");
-      loadTestiAdmin();
-    } catch (e) { setAdminMsg("Could not update."); }
-  };
+
 
   useEffect(() => {
     const onKey = (e) => {
@@ -300,24 +282,6 @@ export default function DeskApp() {
             {saved.tg && <p style={{ marginTop: 12 }}>Not on Telegram yet? Join: <a href={TG} style={{ color: "#FFB72E" }}>t.me/thewatchmenprayernetworkintl</a></p>}
           </div>
         </div>
-      ) : mode === "testi" ? (
-        <div className="dzcard">
-          <label className="fl" htmlFor="dtname">First name (optional)</label>
-          <input id="dtname" className="dzinp" value={tName} onChange={(e) => setTName(e.target.value)} autoCapitalize="words" placeholder="First name" />
-          <label className="fl" htmlFor="dtwhat">What the Lord did, in one line</label>
-          <input id="dtwhat" className="dzinp" value={tWhat} onChange={(e) => setTWhat(e.target.value)} placeholder="e.g. He opened a door I gave up on" />
-          <label className="fl" htmlFor="dtstory">Their story</label>
-          <textarea id="dtstory" className="dzinp dzta" value={tStory} onChange={(e) => setTStory(e.target.value)} placeholder="Tell it the way it happened" />
-          <label className="fl" htmlFor="dtcontact">Reach them on (optional)</label>
-          <input id="dtcontact" className="dzinp" value={tContact} onChange={(e) => setTContact(e.target.value)} type="tel" inputMode="tel" placeholder="Phone or WhatsApp" />
-          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, marginTop: 14 }}>
-            <input type="checkbox" checked={tConsent} onChange={(e) => setTConsent(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
-            <span>They agree this testimony may be shared with the Watchmen team and published to encourage others.</span>
-          </label>
-          {tSaved ? <div className="dzwarn" style={{ background: "#143d24", borderColor: "#35d07f", color: "#8ef0b8" }}>Testimony saved. Thank God!</div> : null}
-          <button type="button" className="dzsave" onClick={submitTesti}>Save testimony</button>
-          <div className="dzmsg">{tMsg}</div>
-        </div>
       ) : (
         <div className="dzcard">
           <label className="fl" htmlFor="dname">Full name</label>
@@ -340,6 +304,16 @@ export default function DeskApp() {
           {seg(member, setMember, "Are you a member of The Watchmen Prayer Network?")}
           {seg(inTg, setInTg, "Are you in our Telegram channel?")}
 
+          {seg(hasT, setHasT, "Do you have a testimony?")}
+          {hasT === true && (
+            <>
+              <label className="fl" htmlFor="dtwhat">What did the Lord do?</label>
+              <input id="dtwhat" className="dzinp" value={tWhat} onChange={(e) => setTWhat(e.target.value)} placeholder="One line, e.g. He opened a door" />
+              <label className="fl" htmlFor="dtstory">Their testimony</label>
+              <textarea id="dtstory" className="dzinp dzta" value={tStory} onChange={(e) => setTStory(e.target.value)} placeholder="Tell it the way it happened" />
+            </>
+          )}
+
           {warn && (
             <div className="dzwarn">
               This phone number is already registered. Saving again will add a second entry.
@@ -355,7 +329,6 @@ export default function DeskApp() {
       <div className="dzfoot">
         Faith &amp; Fire Crusade &rsquo;26 · Dec 6–8 · 4:30 PM daily · Crusade Ground, Abraka<br />
         <button onClick={() => setAdmin(!admin)}>{admin ? "hide desk tools" : "desk tools"}</button>
-        {" · "}<button onClick={() => setMode(mode === "reg" ? "testi" : "reg")}>{mode === "reg" ? "capture a testimony" : "back to registration"}</button>
       </div>
 
       {admin && (
@@ -374,16 +347,14 @@ export default function DeskApp() {
               </div>
               <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
               <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
-              <h3 style={{ marginTop: 16 }}>Testimonies</h3>
-              {testiRows == null ? <p>Loading…</p> : testiRows.length === 0 ? <p>No testimonies yet.</p> : testiRows.slice(0, 15).map((r) => (
+              <h3 style={{ marginTop: 16 }}>Testimonies captured at the desk</h3>
+              {testiRows == null ? <p>Loading…</p> : testiRows.length === 0 ? <p>None yet.</p> : testiRows.slice(0, 15).map((r) => (
                 <div key={r.id} style={{ borderTop: "1px solid rgba(255,242,216,.12)", paddingTop: 8, marginTop: 8 }}>
                   <p style={{ margin: 0 }}><b style={{ color: "#FFB72E" }}>{r.what || r.name || "Testimony"}</b></p>
                   <p style={{ margin: "4px 0" }}>{String(r.story || "").slice(0, 110)}{(r.story || "").length > 110 ? "…" : ""}</p>
-                  <p style={{ margin: "0 0 8px" }}>{r.name || "Anonymous"} · {r.source} · {r.status === "published" ? "on the wall" : "not published"}{r.source === "desk" && tPending > 0 ? "" : ""}</p>
-                  <button className="dzb" onClick={() => setTesti(r.id, r.status === "published" ? "new" : "published")}>{r.status === "published" ? "Hide" : "Publish"}</button>
+                  <p style={{ margin: 0 }}>{r.name || "Anonymous"} · {r.source} · {new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
                 </div>
-              ))}
-            </>
+              ))}            </>
           )}
           {adminMsg && <p style={{ color: "#FFB72E" }}>{adminMsg}</p>}
         </div>
