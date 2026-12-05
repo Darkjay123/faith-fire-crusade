@@ -158,6 +158,7 @@ export default function Experience() {
       e.preventDefault();
       const chEl = document.getElementById("ch"); const rec = { n: document.getElementById("fn").value, p: document.getElementById("ph").value, d: document.getElementById("dy").value, c: chEl ? chEl.value : "", t: Date.now() };
       try { const reg = JSON.parse(localStorage.getItem("ff_reg") || "[]"); reg.push(rec); localStorage.setItem("ff_reg", JSON.stringify(reg)); } catch (x) {}
+      try { fetch("https://njyawtigajaiskqbmhvt.supabase.co/rest/v1/faith_fire_registrations", { method: "POST", headers: { "Content-Type": "application/json", apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeWF3dGlnYWphaXNrcWJtaHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2MDc5MjcsImV4cCI6MjEwMzE4MzkyN30.iwyAmzn1FWFEDQK73Ln4zeXqLDtzoljlZ0hQyXkrBWg", Authorization: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeWF3dGlnYWphaXNrcWJtaHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2MDc5MjcsImV4cCI6MjEwMzE4MzkyN30.iwyAmzn1FWFEDQK73Ln4zeXqLDtzoljlZ0hQyXkrBWg", Prefer: "return=minimal" }, body: JSON.stringify({ source: "site", full_name: rec.n, phone: rec.p, notes: ("Nights: " + (rec.d || "") + (rec.c ? " | Fellowship: " + rec.c : "")).trim() }) }).catch(function(){}); } catch (x) {}
       form.style.display = "none";
       const ok = document.getElementById("regok"); if (ok) ok.style.display = "block";
       const wa = document.getElementById("regwa");

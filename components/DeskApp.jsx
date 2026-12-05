@@ -1,0 +1,318 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const SB = "https://njyawtigajaiskqbmhvt.supabase.co";
+const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeWF3dGlnYWphaXNrcWJtaHZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2MDc5MjcsImV4cCI6MjEwMzE4MzkyN30.iwyAmzn1FWFEDQK73Ln4zeXqLDtzoljlZ0hQyXkrBWg";
+const TG = "https://t.me/thewatchmenprayernetworkintl";
+const QKEY = "ffc_desk_queue";
+const LKEY = "ffc_desk_label";
+const NIGHTS = ["Sun 6", "Mon 7", "Tue 8"];
+
+async function sbRpc(fn, body) {
+  const r = await fetch(SB + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+    body: JSON.stringify(body || {}),
+  });
+  if (!r.ok) throw new Error("rpc-" + r.status);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+async function sbInsert(row) {
+  const r = await fetch(SB + "/rest/v1/faith_fire_registrations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY, Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+  });
+  if (!r.ok) throw new Error("insert-" + r.status);
+}
+
+function loadQueue() { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { return []; } }
+function saveQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} }
+const digits = (s) => String(s || "").replace(/[^0-9]/g, "");
+
+export default function DeskApp() {
+  const [desk, setDesk] = useState("A");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [nights, setNights] = useState([]);
+  const [firstTime, setFirstTime] = useState(null);
+  const [member, setMember] = useState(null);
+  const [inTg, setInTg] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [warn, setWarn] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [count, setCount] = useState(null);
+  const [online, setOnline] = useState(true);
+  const [pending, setPending] = useState(0);
+  const [admin, setAdmin] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [pass, setPass] = useState("");
+  const [adminMsg, setAdminMsg] = useState("");
+  const nameRef = useRef(null);
+  const phoneRef = useRef(null);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("desk");
+    if (p) { setDesk(p); try { localStorage.setItem(LKEY, p); } catch (e) {} }
+    else { try { const s = localStorage.getItem(LKEY); if (s) setDesk(s); } catch (e) {} }
+    setOnline(navigator.onLine);
+    setPending(loadQueue().length);
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener("online", on); addEventListener("offline", off);
+    const t = setInterval(() => { sync(); }, 25000);
+    refreshCount();
+    nameRef.current && nameRef.current.focus();
+    return () => { clearInterval(t); removeEventListener("online", on); removeEventListener("offline", off); };
+  }, []);
+
+  const refreshCount = useCallback(async () => {
+    try { const n = await sbRpc("ffc_registration_count"); setCount(n); setOnline(true); }
+    catch (e) { /* keep last */ }
+  }, []);
+
+  const sync = useCallback(async () => {
+    const q = loadQueue();
+    if (!q.length) return;
+    const rest = [];
+    for (const row of q) {
+      try { await sbInsert(row); } catch (e) { rest.push(row); }
+    }
+    saveQueue(rest);
+    setPending(rest.length);
+    if (rest.length < q.length) refreshCount();
+  }, [refreshCount]);
+
+  const submit = useCallback(async () => {
+    if (!name.trim()) { nameRef.current && nameRef.current.focus(); setMsg("Name is required"); return; }
+    if (digits(phone).length < 7) { phoneRef.current && phoneRef.current.focus(); setMsg("Phone is required"); return; }
+    setMsg("");
+    const row = {
+      source: "desk",
+      desk_label: desk,
+      full_name: name.trim(),
+      phone: phone.trim(),
+      email: email.trim() || null,
+      first_time: firstTime,
+      is_member: member,
+      in_telegram: inTg,
+      notes: nights.length ? "Nights: " + nights.join(", ") : null,
+    };
+    if (navigator.onLine) {
+      try {
+        const dup = await sbRpc("ffc_phone_registered", { p_phone: phone.trim() });
+        if (dup && !warn) { setWarn(true); return; }
+      } catch (e) { /* offline mid-check: just insert */ }
+    }
+    const go = async () => {
+      let ok = false;
+      if (navigator.onLine) {
+        try { await sbInsert(row); ok = true; } catch (e) { ok = false; }
+      }
+      if (!ok) { const q = loadQueue(); q.push(row); saveQueue(q); setPending(q.length); }
+      setSaved({ n: name.trim(), p: phone.trim(), tg: inTg === false });
+      refreshCount();
+      setName(""); setPhone(""); setEmail(""); setNights([]); setFirstTime(null); setMember(null); setInTg(null); setWarn(false);
+      setTimeout(() => { setSaved(null); nameRef.current && nameRef.current.focus(); }, 2600);
+    };
+    go();
+  }, [name, phone, email, nights, firstTime, member, inTg, desk, warn, refreshCount]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Enter" && !saved) {
+        if (document.activeElement === nameRef.current && nameRef.current.value) { e.preventDefault(); phoneRef.current && phoneRef.current.focus(); }
+        else if (document.activeElement === phoneRef.current && phoneRef.current.value && !email) { e.preventDefault(); submit(); }
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [submit, saved]);
+
+  const toggleNight = (n) => setNights((v) => (v.includes(n) ? v.filter((x) => x !== n) : v.concat(n)));
+  const seg = (val, setter, q) => (
+    <div className="qrow">
+      <div className="qlabel">{q}</div>
+      <div className="seg">
+        <button type="button" className={val === true ? "on yes" : ""} onClick={() => setter(true)}>Yes</button>
+        <button type="button" className={val === false ? "on no" : ""} onClick={() => setter(false)}>No</button>
+      </div>
+    </div>
+  );
+
+  const exportCsv = async () => {
+    setAdminMsg("Loading…");
+    try {
+      const rows = await sbRpc("ffc_export", { p_pass: pass });
+      const cols = ["created_at", "source", "desk_label", "full_name", "phone", "email", "first_time", "is_member", "in_telegram", "notes"];
+      const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+      const csv = [cols.join(",")].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(","))).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "faith-fire-registrations.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      const ft = rows.filter((r) => r.first_time === true).length;
+      const tg = rows.filter((r) => r.in_telegram === false).length;
+      setAdminMsg("Exported " + rows.length + " rows. First-timers: " + ft + ". Not yet on Telegram: " + tg + ".");
+    } catch (e) { setAdminMsg("Wrong passphrase or network error"); }
+  };
+
+  return (
+    <main className="dsk">
+      <style>{`
+        .dsk{min-height:100vh;background:#100707;color:#FFF2D8;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 14px 40px;max-width:560px;margin:0 auto}
+        .dsk *{box-sizing:border-box}
+        .dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+        .dbrand{display:flex;align-items:center;gap:10px}
+        .dbrand b{font-size:15px;letter-spacing:.4px;display:block;line-height:1.15}
+        .dbrand span{font-size:11px;color:#B8A49A;display:block}
+        .dlogo{width:40px;height:40px;border-radius:10px;background:#6E1117;display:flex;align-items:center;justify-content:center;font-weight:800;color:#FFB72E;font-size:15px}
+        .dchip{display:flex;align-items:center;gap:8px;background:rgba(255,242,216,.05);border:1px solid rgba(255,242,216,.12);border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}
+        .dchip b{color:#FFB72E}
+        .dot{width:8px;height:8px;border-radius:50%;background:#35d07f}
+        .dot.off{background:#FF6A16}
+        .card{background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:16px;padding:16px}
+        .fl{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#B8A49A;margin:14px 0 6px}
+        .fl:first-of-type{margin-top:0}
+        .inp{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,242,216,.16);border-radius:12px;padding:15px 14px;font-size:18px;color:#FFF2D8;outline:none}
+        .inp:focus{border-color:#FF6A16}
+        .chips{display:flex;gap:8px;flex-wrap:wrap}
+        .chip{border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:999px;padding:10px 16px;font-size:14px}
+        .chip.on{background:#6E1117;border-color:#FFB72E;color:#FFB72E}
+        .qrow{margin-top:14px}
+        .qlabel{font-size:14px;margin-bottom:7px}
+        .seg{display:flex;gap:8px}
+        .seg button{flex:1;border:1px solid rgba(255,242,216,.2);background:transparent;color:#FFF2D8;border-radius:12px;padding:13px 0;font-size:16px}
+        .seg button.on.yes{background:#143d24;border-color:#35d07f;color:#8ef0b8}
+        .seg button.on.no{background:#3d1414;border-color:#FF6A16;color:#ffb08a}
+        .save{margin-top:20px;width:100%;background:linear-gradient(180deg,#FF6A16,#c4470f);border:none;border-radius:14px;color:#fff;font-size:19px;font-weight:700;padding:17px 0;letter-spacing:.3px}
+        .save:active{transform:scale(.985)}
+        .warn{margin-top:12px;background:#3d1414;border:1px solid #FF6A16;border-radius:12px;padding:12px;font-size:14px;color:#ffd9c2}
+        .warn button{margin-top:8px;background:#FF6A16;color:#100707;border:none;border-radius:9px;padding:9px 14px;font-weight:700}
+        .msg{margin-top:10px;font-size:13px;color:#FF6A16;min-height:18px}
+        .overlay{position:fixed;inset:0;background:rgba(16,7,7,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+        .okcard{text-align:center;max-width:340px;width:100%}
+        .okcard .big{width:72px;height:72px;border-radius:50%;background:#143d24;border:2px solid #35d07f;color:#8ef0b8;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+        .okcard h2{font-size:24px;margin:0 0 6px;color:#FFB72E}
+        .okcard p{color:#B8A49A;font-size:14px;margin:0 0 14px}
+        .okbtns{display:flex;gap:10px;justify-content:center}
+        .okbtns button{background:rgba(255,242,216,.08);border:1px solid rgba(255,242,216,.2);color:#FFF2D8;border-radius:11px;padding:11px 16px;font-size:14px}
+        .dfoot{margin-top:26px;text-align:center;color:#B8A49A;font-size:12px;line-height:1.7}
+        .dfoot button{background:none;border:none;color:#B8A49A;text-decoration:underline;font-size:12px;cursor:pointer}
+        .admin{margin-top:14px;background:rgba(255,242,216,.04);border:1px solid rgba(255,242,216,.12);border-radius:14px;padding:14px;text-align:left}
+        .admin h3{margin:0 0 10px;font-size:14px;color:#FFB72E}
+        .admin .row{display:flex;gap:8px;margin-top:10px}
+        .admin .inp{font-size:15px;padding:11px 12px}
+        .admin button.b{background:#6E1117;border:1px solid #FFB72E;color:#FFB72E;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
+        .admin p{font-size:13px;color:#B8A49A;margin:8px 0 0}
+        .badge{background:#FF6A16;color:#100707;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;margin-left:6px}
+        .slip{display:none}
+        @media print{
+          body *{visibility:hidden}
+          #ffc-slip,#ffc-slip *{visibility:visible}
+          #ffc-slip{display:block;position:absolute;top:0;left:0;width:100%;padding:28px;color:#111;font-family:Arial,sans-serif}
+        }
+      `}</style>
+
+      <div className="dtop">
+        <div className="dbrand">
+          <div className="dlogo">FF</div>
+          <div><b>Faith &amp; Fire &rsquo;26</b><span>Registration Desk</span></div>
+        </div>
+        <div className="dchip"><span className={online ? "dot" : "dot off"} /> <b>{count == null ? "…" : count}</b> saved{pending > 0 && <span className="badge">{pending} offline</span>}</div>
+      </div>
+
+      {saved ? (
+        <div className="overlay">
+          <div className="okcard">
+            <div className="big">✓</div>
+            <h2>{saved.n}</h2>
+            <p>{saved.p} · You are registered for the Faith &amp; Fire Crusade</p>
+            <div className="okbtns">
+              <button onClick={() => window.print()}>Print slip</button>
+            </div>
+            {saved.tg && <p style={{ marginTop: 12 }}>Not on Telegram yet? Join: <a href={TG} style={{ color: "#FFB72E" }}>t.me/thewatchmenprayernetworkintl</a></p>}
+          </div>
+        </div>
+      ) : (
+        <div className="card">
+          <label className="fl" htmlFor="dname">Full name</label>
+          <input id="dname" className="inp" ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="words" autoComplete="off" placeholder="Full name" />
+
+          <label className="fl" htmlFor="dphone">Phone number</label>
+          <input id="dphone" className="inp" ref={phoneRef} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="off" placeholder="0803 000 0000" />
+
+          <label className="fl" htmlFor="demail">Email <span style={{ textTransform: "none" }}>(optional)</span></label>
+          <input id="demail" className="inp" value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="off" placeholder="name@email.com" />
+
+          <div className="qrow">
+            <div className="qlabel" style={{ color: "#B8A49A", fontSize: 12, textTransform: "uppercase", letterSpacing: ".6px" }}>Nights attending</div>
+            <div className="chips">
+              {NIGHTS.map((n) => <button key={n} type="button" className={"chip" + (nights.includes(n) ? " on" : "")} onClick={() => toggleNight(n)}>{n}</button>)}
+            </div>
+          </div>
+
+          {seg(firstTime, setFirstTime, "Is this your first time at Faith & Fire Crusade?")}
+          {seg(member, setMember, "Are you a member of The Watchmen Prayer Network?")}
+          {seg(inTg, setInTg, "Are you in our Telegram channel?")}
+
+          {warn && (
+            <div className="warn">
+              This phone number is already registered. Saving again will add a second entry.
+              <div><button type="button" onClick={() => { setWarn(false); submit(); }}>Save anyway</button></div>
+            </div>
+          )}
+
+          <button type="button" className="save" onClick={submit}>Save &amp; Next person</button>
+          <div className="msg">{msg}{!online && " · offline: entries are saved on this phone and sync automatically"}</div>
+        </div>
+      )}
+
+      <div className="dfoot">
+        Faith &amp; Fire Crusade &rsquo;26 · Dec 6–8 · 4:30 PM daily · Crusade Ground, Abraka<br />
+        <button onClick={() => setAdmin(!admin)}>{admin ? "hide desk tools" : "desk tools"}</button>
+      </div>
+
+      {admin && (
+        <div className="admin">
+          <h3>Desk tools</h3>
+          {!unlocked ? (
+            <div className="row">
+              <input className="inp" type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Passphrase" />
+              <button className="b" onClick={() => { if (pass) setUnlocked(true); }}>Unlock</button>
+            </div>
+          ) : (
+            <>
+              <div className="row">
+                <button className="b" onClick={exportCsv}>Export CSV</button>
+                <button className="b" onClick={() => { sync(); setAdminMsg("Syncing…"); }}>Sync offline entries</button>
+              </div>
+              <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
+              <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
+            </>
+          )}
+          {adminMsg && <p style={{ color: "#FFB72E" }}>{adminMsg}</p>}
+        </div>
+      )}
+
+      <div id="ffc-slip" className="slip">
+        <div style={{ border: "2px solid #6E1117", borderRadius: 12, padding: 18, maxWidth: 420, margin: "0 auto" }}>
+          <div style={{ fontWeight: 800, fontSize: 20, color: "#6E1117" }}>FAITH &amp; FIRE CRUSADE &rsquo;26</div>
+          <div style={{ fontSize: 12, color: "#555", margin: "2px 0 12px" }}>DELSU Prays · The Watchmen Prayer Network Int&rsquo;l</div>
+          <div style={{ fontSize: 13, lineHeight: 1.9 }}>
+            <b>Name:</b> {saved ? saved.n : ""}<br />
+            <b>Phone:</b> {saved ? saved.p : ""}<br />
+            <b>Registered:</b> {saved ? new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""} · Desk {desk}
+          </div>
+          <div style={{ marginTop: 12, fontSize: 12, color: "#333" }}>
+            Dec 6–8, 2026 · 4:30 PM daily · Crusade Ground, opposite Gospel Stars Church, off Olori 19 Road, Abraka
+          </div>
+          <div style={{ marginTop: 10, fontSize: 12, fontWeight: 700, color: "#6E1117" }}>You are registered. Come expecting!</div>
+        </div>
+      </div>
+    </main>
+  );
+}
