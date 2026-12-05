@@ -209,43 +209,11 @@ export default function DeskApp() {
   };
 
   const copyCsv = async () => {
-    try { await navigator.clipboard.writeText(csvText || ""); } catch (e) {
+    try { await navigator.clipboard.writeText(csvText || ""); } catch (err) {
       const ta = document.createElement("textarea"); ta.value = csvText || "";
       document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
     }
     setAdminMsg("CSV copied. Paste it into WhatsApp or Sheets.");
-  };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [submit, saved]);
-
-  const toggleNight = (n) => setNights((v) => (v.includes(n) ? v.filter((x) => x !== n) : v.concat(n)));
-  const seg = (val, setter, q) => (
-    <div className="dzqrow">
-      <div className="dzqlabel">{q}</div>
-      <div className="dzseg">
-        <button type="button" className={val === true ? "dzon dzyes" : ""} onClick={() => setter(true)}>Yes</button>
-        <button type="button" className={val === false ? "dzon dzno" : ""} onClick={() => setter(false)}>No</button>
-      </div>
-    </div>
-  );
-
-  const exportCsv = async () => {
-    setAdminMsg("Loading…");
-    try {
-      const rows = await sbRpc("ffc_export", { p_pass: pass });
-      const cols = ["created_at", "source", "desk_label", "full_name", "phone", "email", "first_time", "is_member", "in_telegram", "notes"];
-      const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-      const csv = [cols.join(",")].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(","))).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "faith-fire-registrations.csv";
-      document.body.appendChild(a); a.click(); a.remove();
-      const ft = rows.filter((r) => r.first_time === true).length;
-      const tg = rows.filter((r) => r.in_telegram === false).length;
-      setAdminMsg("Exported " + rows.length + " rows. First-timers: " + ft + ". Not yet on Telegram: " + tg + ".");
-    } catch (e) { setAdminMsg("Wrong passphrase or network error"); }
   };
 
   return (
