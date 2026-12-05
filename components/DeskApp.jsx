@@ -62,6 +62,7 @@ export default function DeskApp() {
   const [unlocked, setUnlocked] = useState(false);
   const [pass, setPass] = useState("");
   const [adminMsg, setAdminMsg] = useState("");
+  const [csvText, setCsvText] = useState(null);
   const [hasT, setHasT] = useState(null);
   const [tWhat, setTWhat] = useState("");
   const [tStory, setTStory] = useState("");
@@ -171,6 +172,49 @@ export default function DeskApp() {
         else if (document.activeElement === phoneRef.current && phoneRef.current.value && !email) { e.preventDefault(); submit(); }
       }
     };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [submit, saved]);
+
+  const toggleNight = (n) => setNights((v) => (v.includes(n) ? v.filter((x) => x !== n) : v.concat(n)));
+  const seg = (val, setter, q) => (
+    <div className="dzqrow">
+      <div className="dzqlabel">{q}</div>
+      <div className="dzseg">
+        <button type="button" className={val === true ? "dzon dzyes" : ""} onClick={() => setter(true)}>Yes</button>
+        <button type="button" className={val === false ? "dzon dzno" : ""} onClick={() => setter(false)}>No</button>
+      </div>
+    </div>
+  );
+
+  const exportCsv = async () => {
+    setAdminMsg("Loading…");
+    try {
+      const rows = await sbRpc("ffc_export", { p_pass: pass });
+      const cols = ["created_at", "source", "desk_label", "full_name", "phone", "email", "first_time", "is_member", "in_telegram", "notes"];
+      const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+      const csv = [cols.join(",")].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(","))).join("\n");
+      setCsvText(csv);
+      try {
+        const blob = new Blob([csv], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "faith-fire-registrations.csv";
+        document.body.appendChild(a); a.click(); a.remove();
+      } catch (x) { /* download not available on this device: the copy box below still has everything */ }
+      const ft = rows.filter((r) => r.first_time === true).length;
+      const tg = rows.filter((r) => r.in_telegram === false).length;
+      setAdminMsg("Exported " + rows.length + " rows. First-timers: " + ft + ". Not yet on Telegram: " + tg + ".");
+    } catch (e) { setAdminMsg("Wrong passphrase or network error"); }
+  };
+
+  const copyCsv = async () => {
+    try { await navigator.clipboard.writeText(csvText || ""); } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = csvText || "";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    setAdminMsg("CSV copied. Paste it into WhatsApp or Sheets.");
+  };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [submit, saved]);
@@ -347,6 +391,12 @@ export default function DeskApp() {
               </div>
               <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
               <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
+              {csvText && (
+                <div style={{ marginTop: 10 }}>
+                  <textarea readOnly value={csvText} onFocus={(e) => e.target.select()} style={{ width: "100%", minHeight: 170, fontSize: 12, lineHeight: 1.5, background: "rgba(255,242,216,.06)", color: "#FFF2D8", border: "1px solid rgba(255,242,216,.18)", borderRadius: 10, padding: 10, fontFamily: "monospace" }} />
+                  <button className="dzb" style={{ marginTop: 6 }} onClick={copyCsv}>Copy CSV</button>
+                </div>
+              )}
               <h3 style={{ marginTop: 16 }}>Testimonies captured at the desk</h3>
               {testiRows == null ? <p>Loading…</p> : testiRows.length === 0 ? <p>None yet.</p> : testiRows.slice(0, 15).map((r) => (
                 <div key={r.id} style={{ borderTop: "1px solid rgba(255,242,216,.12)", paddingTop: 8, marginTop: 8 }}>
