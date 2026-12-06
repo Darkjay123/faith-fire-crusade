@@ -52,6 +52,7 @@ export default function DeskApp() {
   const [firstTime, setFirstTime] = useState(null);
   const [member, setMember] = useState(null);
   const [inTg, setInTg] = useState(null);
+  const [joinW, setJoinW] = useState(null);
   const [saved, setSaved] = useState(null);
   const [warn, setWarn] = useState(false);
   const [msg, setMsg] = useState("");
@@ -122,6 +123,7 @@ export default function DeskApp() {
       first_time: firstTime,
       is_member: member,
       in_telegram: inTg,
+      join_watchmen: joinW,
       notes: nights.length ? "Nights: " + nights.join(", ") : null,
     };
     if (navigator.onLine) {
@@ -191,7 +193,7 @@ export default function DeskApp() {
     setAdminMsg("Loading…");
     try {
       const rows = await sbRpc("ffc_export", { p_pass: pass });
-      const cols = ["created_at", "source", "desk_label", "full_name", "phone", "email", "first_time", "is_member", "in_telegram", "notes"];
+      const cols = ["created_at", "source", "desk_label", "full_name", "phone", "email", "first_time", "is_member", "in_telegram", "join_watchmen", "notes"];
       const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
       const csv = [cols.join(",")].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(","))).join("\n");
       setCsvText(csv);
@@ -314,6 +316,7 @@ export default function DeskApp() {
 
           {seg(firstTime, setFirstTime, "Is this your first time at Faith & Fire Crusade?")}
           {seg(member, setMember, "Are you a member of The Watchmen Prayer Network?")}
+          {seg(joinW, setJoinW, "Do you want to join the Watchmen?")}
           {seg(inTg, setInTg, "Are you in our Telegram channel?")}
 
           {seg(hasT, setHasT, "Do you have a testimony?")}
@@ -358,7 +361,7 @@ export default function DeskApp() {
                 <button className="dzb" onClick={() => { sync(); setAdminMsg("Syncing…"); }}>Sync offline entries</button>
               </div>
               <p>Waiting to sync: {pending} · Total saved: {count == null ? "…" : count}</p>
-              <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, nights.</p>
+              <p>After exporting, open the CSV in Excel or Google Sheets. Columns: time, source (site or desk), desk, name, phone, email, first time, member, telegram, join watchmen, nights.</p>
               {csvText && (
                 <div style={{ marginTop: 10 }}>
                   <textarea readOnly value={csvText} onFocus={(e) => e.target.select()} style={{ width: "100%", minHeight: 170, fontSize: 12, lineHeight: 1.5, background: "rgba(255,242,216,.06)", color: "#FFF2D8", border: "1px solid rgba(255,242,216,.18)", borderRadius: 10, padding: 10, fontFamily: "monospace" }} />
