@@ -158,7 +158,7 @@ export default function DeskApp() {
       setTimeout(() => { setSaved(null); nameRef.current && nameRef.current.focus(); }, 2600);
     };
     go();
-  }, [name, phone, email, nights, firstTime, member, inTg, desk, warn, hasT, tWhat, tStory, refreshCount]);
+  }, [name, phone, email, nights, firstTime, member, inTg, joinW, desk, warn, hasT, tWhat, tStory, refreshCount]);
 
   const loadTestiAdmin = useCallback(async () => {
     try { setTestiRows(await sbRpc("ffc_testimony_admin", { p_pass: pass })); }
